@@ -133,9 +133,12 @@ def extract_binary(
         binary_name = "gh.exe" if os_name == "windows" else "gh"
         binary = root / folder / "bin" / binary_name
         if not binary.is_file():
-            raise InstallError(
-                f"the downloaded archive did not contain bin/{binary_name}"
-            )
+            candidates = sorted(path for path in root.rglob(binary_name) if path.is_file())
+            if len(candidates) != 1:
+                raise InstallError(
+                    f"the downloaded archive did not contain exactly one {binary_name}"
+                )
+            binary = candidates[0]
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(binary, destination)
         destination.chmod(0o755)
