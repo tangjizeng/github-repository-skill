@@ -75,10 +75,16 @@ fi
 if [[ -n "$GH_BIN" ]] && "$GH_BIN" auth status --hostname github.com >/dev/null 2>&1; then
   GH_USER="$("$GH_BIN" api user --jq .login 2>/dev/null || true)"
   log "GitHub CLI is authenticated${GH_USER:+ as $GH_USER}."
+  if "$GH_BIN" auth setup-git --hostname github.com >/dev/null 2>&1; then
+    log "Git HTTPS authentication is configured."
+  else
+    log "Warning: could not configure Git HTTPS authentication."
+  fi
 else
   log ""
-  log "GitHub login is still needed on this computer. Run this once:"
+  log "GitHub login is still needed on this computer. Run these once:"
   log "  ${GH_BIN:-$HOME/.local/bin/gh} auth login --hostname github.com --git-protocol https --web"
+  log "  ${GH_BIN:-$HOME/.local/bin/gh} auth setup-git --hostname github.com"
 fi
 
 log ""

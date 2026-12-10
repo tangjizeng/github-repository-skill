@@ -8,10 +8,16 @@
 
 ## 一键安装
 
-在另一台电脑上运行：
+macOS 或 Linux 在另一台电脑上运行：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/tangjizeng/github-repository-skill/main/install.sh | bash
+```
+
+Windows PowerShell 运行：
+
+```powershell
+irm https://raw.githubusercontent.com/tangjizeng/github-repository-skill/main/install.ps1 | iex
 ```
 
 安装脚本会把 skill 放到：
@@ -31,13 +37,17 @@ skill 文件和脚本可以从公开仓库同步，但 GitHub 登录不会跟着
 
 ```bash
 ~/.local/bin/gh auth login --hostname github.com --git-protocol https --web
+~/.local/bin/gh auth setup-git --hostname github.com
 ```
 
 如果 `gh` 已经在 `PATH` 中，也可以直接运行：
 
 ```bash
 gh auth login --hostname github.com --git-protocol https --web
+gh auth setup-git --hostname github.com
 ```
+
+Windows 上官方 CLI 安装到 `$HOME\.local\bin\gh.exe`。
 
 请使用浏览器或设备码登录，不要把 token 粘贴到对话里。登录信息保存在本机系统
 凭据存储中，通常只需要做一次。
@@ -88,5 +98,6 @@ github-repository-skill/
 │   ├── create_repo.py
 │   └── install_gh.py
 ├── install.sh
+├── install.ps1
 └── README.md
 ```

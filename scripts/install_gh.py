@@ -46,6 +46,8 @@ def asset_platform() -> tuple[str, str]:
         return "macOS", arch
     if system == "Linux":
         return "linux", arch
+    if system == "Windows":
+        return "windows", arch
     raise InstallError(f"unsupported operating system: {system}")
 
 
@@ -128,9 +130,12 @@ def extract_binary(
             with tarfile.open(archive, "r:gz") as package:
                 package.extractall(root)
         folder = f"gh_{version}_{os_name}_{arch}"
-        binary = root / folder / "bin" / "gh"
+        binary_name = "gh.exe" if os_name == "windows" else "gh"
+        binary = root / folder / "bin" / binary_name
         if not binary.is_file():
-            raise InstallError("the downloaded archive did not contain bin/gh")
+            raise InstallError(
+                f"the downloaded archive did not contain bin/{binary_name}"
+            )
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(binary, destination)
         destination.chmod(0o755)
@@ -138,7 +143,8 @@ def extract_binary(
 
 def main() -> int:
     existing = shutil.which("gh")
-    local_binary = Path.home() / ".local" / "bin" / "gh"
+    binary_name = "gh.exe" if platform.system() == "Windows" else "gh"
+    local_binary = Path.home() / ".local" / "bin" / binary_name
     if existing:
         print(f"GitHub CLI is already installed: {existing}")
         return 0
@@ -153,7 +159,7 @@ def main() -> int:
         assets = release.get("assets")
         if not isinstance(assets, list):
             raise InstallError("GitHub release response did not include assets")
-        extension = "zip" if os_name == "macOS" else "tar.gz"
+        extension = "zip" if os_name in {"macOS", "windows"} else "tar.gz"
         archive_name = f"gh_{version}_{os_name}_{arch}.{extension}"
         archive_asset = find_asset(assets, archive_name)
         checksum_asset = find_asset(assets, f"gh_{version}_checksums.txt")
@@ -179,11 +185,14 @@ def main() -> int:
         )
         print(result.stdout.splitlines()[0])
         print(f"Installed to {local_binary}")
-        if os.environ.get("PATH", "").split(os.pathsep).count(str(local_binary.parent)) == 0:
-            print(
-                f"Add {local_binary.parent} to PATH if it is not already managed.",
-                file=sys.stderr,
-            )
+        path_entries = {
+            os.path.normcase(os.path.abspath(entry))
+            for entry in os.environ.get("PATH", "").split(os.pathsep)
+            if entry
+        }
+        local_dir = os.path.normcase(os.path.abspath(local_binary.parent))
+        if local_dir not in path_entries:
+            print(f"Add {local_binary.parent} to PATH if it is not already managed.")
         return 0
     except (InstallError, OSError, KeyError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
