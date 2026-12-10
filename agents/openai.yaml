@@ -1,0 +1,4 @@
+interface:
+  display_name: "GitHub Repository"
+  short_description: "Create and publish GitHub repositories"
+  default_prompt: "Create a GitHub repository for this project, including git initialization, commit, remote setup, and push."
