@@ -1,12 +1,46 @@
 ---
 name: github-repository
-description: Create and publish a local project as a new GitHub repository. Use when the user asks to initialize, create, upload, or push a project to GitHub, including organization-owned repositories.
+description: Install and configure Git and GitHub CLI, or create and publish a local project as a new GitHub repository. Use when a machine needs GitHub setup, or when the user asks to initialize, create, upload, or push a project to GitHub, including organization-owned repositories.
 ---
 
 # GitHub Repository
 
-Create a new GitHub repository and optionally publish the current project. Use
-`scripts/create_repo.py` for the workflow so repository checks stay consistent.
+Install the Git/GitHub toolchain, or create a new GitHub repository and publish the
+current project.
+
+## Install and configure the toolchain
+
+Use `scripts/setup_github.py` when Git, GitHub CLI, PATH, authentication, or T3 project
+creation is not ready. It is idempotent and supports macOS, Linux, and Windows.
+
+```bash
+python3 scripts/setup_github.py
+python3 scripts/setup_github.py --check --json
+python3 scripts/setup_github.py --login-web
+```
+
+The setup script:
+
+- installs Git when missing, using the platform package manager;
+- falls back to checksum-verified user-level PortableGit on Windows;
+- installs the latest official GitHub CLI and verifies its published checksum;
+- persists the user-level binary directory in PATH without replacing existing entries;
+- sets `init.defaultBranch` to `main`;
+- runs `gh auth setup-git` when already authenticated;
+- verifies `git init` and reports the GitHub account.
+
+Never paste a token into chat or logs. If login is needed, use the browser/device flow,
+or reuse an existing authenticated credential through an encrypted or one-time local
+channel. Do not ask for a long-lived token unless the user explicitly chooses that
+method.
+
+If T3 still reports that Git is missing after installation, current T3 processes may
+hold the pre-install environment. Read
+[references/t3-path-refresh.md](references/t3-path-refresh.md) before restarting T3.
+
+## Create a repository
+
+Use `scripts/create_repo.py` for repository checks and publishing.
 
 ## Infer the request
 
@@ -35,16 +69,9 @@ description is available.
 
 ## Preflight
 
-Resolve `gh` from `PATH` or `$HOME/.local/bin/gh`. If it is absent, run
-`python3 scripts/install_gh.py`. The installer downloads the latest official GitHub
-CLI release into `$HOME/.local/bin` and verifies its published SHA-256 checksum. If
-GitHub CLI is not authenticated, run:
-
-```bash
-gh auth login --hostname github.com --git-protocol https --web
-```
-
-Do not ask the user to paste a token. Let browser or device authentication complete.
+Run `python3 scripts/setup_github.py --check --json`. If it is not ready, run
+`python3 scripts/setup_github.py`. If authentication is the only missing item, run the
+script with `--login-web`.
 
 Before publishing an existing project, inspect `git status`. The helper stages all
 current changes for the initial or next commit, so leave out generated files and

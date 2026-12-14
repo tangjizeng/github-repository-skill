@@ -50,9 +50,12 @@ mkdir -p "$SKILLS_ROOT"
 STAGED_SKILL="$(mktemp -d "$SKILLS_ROOT/.github-repository.XXXXXX")"
 trap 'rm -rf "$TEMP_ROOT" "$STAGED_SKILL"' EXIT
 
-tar -C "$SOURCE_DIR" -cf - SKILL.md agents scripts \
+tar -C "$SOURCE_DIR" -cf - SKILL.md agents scripts references \
   | tar -C "$STAGED_SKILL" -xf -
-chmod 755 "$STAGED_SKILL/scripts/install_gh.py" "$STAGED_SKILL/scripts/create_repo.py"
+chmod 755 \
+  "$STAGED_SKILL/scripts/setup_github.py" \
+  "$STAGED_SKILL/scripts/install_gh.py" \
+  "$STAGED_SKILL/scripts/create_repo.py"
 
 BACKUP=""
 if [[ -e "$DESTINATION" ]]; then
@@ -64,27 +67,18 @@ fi
 mv "$STAGED_SKILL" "$DESTINATION"
 log "Installed skill to $DESTINATION"
 
-log "Checking GitHub CLI..."
-python3 "$DESTINATION/scripts/install_gh.py"
+log "Checking Git and GitHub CLI..."
+set +e
+python3 "$DESTINATION/scripts/setup_github.py"
+SETUP_STATUS=$?
+set -e
 
-GH_BIN="$(command -v gh 2>/dev/null || true)"
-if [[ -z "$GH_BIN" && -x "$HOME/.local/bin/gh" ]]; then
-  GH_BIN="$HOME/.local/bin/gh"
-fi
-
-if [[ -n "$GH_BIN" ]] && "$GH_BIN" auth status --hostname github.com >/dev/null 2>&1; then
-  GH_USER="$("$GH_BIN" api user --jq .login 2>/dev/null || true)"
-  log "GitHub CLI is authenticated${GH_USER:+ as $GH_USER}."
-  if "$GH_BIN" auth setup-git --hostname github.com >/dev/null 2>&1; then
-    log "Git HTTPS authentication is configured."
-  else
-    log "Warning: could not configure Git HTTPS authentication."
-  fi
-else
+if [[ "$SETUP_STATUS" -eq 2 ]]; then
   log ""
   log "GitHub login is still needed on this computer. Run these once:"
-  log "  ${GH_BIN:-$HOME/.local/bin/gh} auth login --hostname github.com --git-protocol https --web"
-  log "  ${GH_BIN:-$HOME/.local/bin/gh} auth setup-git --hostname github.com"
+  log "  python3 \"$DESTINATION/scripts/setup_github.py\" --login-web"
+elif [[ "$SETUP_STATUS" -ne 0 ]]; then
+  fail "Git/GitHub setup failed"
 fi
 
 log ""

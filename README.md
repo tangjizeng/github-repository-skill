@@ -1,7 +1,7 @@
 # GitHub Repository Skill
 
-一个可直接安装的 Codex skill，用来把本地项目创建成 GitHub 仓库，并完成 Git
-初始化、提交、remote 配置和推送。
+一个可直接安装的 Codex skill，用来从零安装和配置 Git、GitHub CLI 与登录环境，
+也可以把本地项目创建成 GitHub 仓库，并完成 Git 初始化、提交、remote 配置和推送。
 
 它支持公开或私有仓库、个人账户或组织账户，并会在提交前检查常见凭据文件，避免
 误传 `.env`、私钥等内容。
@@ -28,29 +28,34 @@ ${CODEX_HOME:-$HOME/.codex}/skills/github-repository
 
 如果该目录已经存在，旧版本会保留为带时间戳的备份，不会直接删除。
 
-安装完成后，如果当前 Codex 会话还没有识别这个 skill，新开一个会话即可。
+安装脚本会自动完成 Git/GitHub CLI 安装、PATH 持久化、默认分支和登录状态检查。
+如果当前 Codex 会话还没有识别这个 skill，新开一个会话即可。
 
 ## 登录 GitHub
 
-skill 文件和脚本可以从公开仓库同步，但 GitHub 登录不会跟着账户自动出现在另一台
-电脑上。每台电脑首次使用时需要登录一次：
+如果安装后还没有登录，可让安装脚本启动 GitHub 浏览器/设备码流程：
 
 ```bash
-~/.local/bin/gh auth login --hostname github.com --git-protocol https --web
-~/.local/bin/gh auth setup-git --hostname github.com
+python3 "${CODEX_HOME:-$HOME/.codex}/skills/github-repository/scripts/setup_github.py" --login-web
 ```
 
-如果 `gh` 已经在 `PATH` 中，也可以直接运行：
+Windows PowerShell：
 
-```bash
-gh auth login --hostname github.com --git-protocol https --web
-gh auth setup-git --hostname github.com
+```powershell
+python "$HOME\.codex\skills\github-repository\scripts\setup_github.py" --login-web
 ```
-
-Windows 上官方 CLI 安装到 `$HOME\.local\bin\gh.exe`。
 
 请使用浏览器或设备码登录，不要把 token 粘贴到对话里。登录信息保存在本机系统
 凭据存储中，通常只需要做一次。
+
+## 检查安装
+
+```bash
+python3 "${CODEX_HOME:-$HOME/.codex}/skills/github-repository/scripts/setup_github.py" --check --json
+```
+
+检查结果包含 Git 路径和版本、GitHub CLI 路径和版本、当前登录账户以及
+`git init` 验证结果。
 
 ## 使用
 
@@ -82,10 +87,15 @@ python3 "${CODEX_HOME:-$HOME/.codex}/skills/github-repository/scripts/create_rep
 
 - 从公开仓库下载或复制 skill 文件。
 - 安全替换已有安装，并保留备份。
+- 安装 Git：Linux 使用系统包管理器，macOS 使用现有 Git 或 Homebrew，Windows
+  优先 `winget`，失败时使用官方校验和验证过的用户级 PortableGit。
 - 检查并安装官方 GitHub CLI。
-- 检查 GitHub 登录状态，并给出一次性的浏览器登录命令。
+- 把用户级工具目录持久加入 PATH，并刷新当前进程的 PATH。
+- 设置 Git 默认分支为 `main`，配置 GitHub HTTPS 凭据，并验证 `git init`。
+- 检查 GitHub 登录状态；未登录时给出浏览器/设备码登录命令。
 
-安装脚本需要 `bash`、`python3`、`git`、`curl`、`tar` 和正常的网络访问。
+安装脚本需要 `bash` 或 PowerShell、Python 3、`curl`/`tar`（远程安装时）和正常
+网络访问。Git 本身并不需要预先安装。
 
 ## 目录结构
 
@@ -96,7 +106,10 @@ github-repository-skill/
 │   └── openai.yaml
 ├── scripts/
 │   ├── create_repo.py
-│   └── install_gh.py
+│   ├── install_gh.py
+│   └── setup_github.py
+├── references/
+│   └── t3-path-refresh.md
 ├── install.sh
 ├── install.ps1
 └── README.md

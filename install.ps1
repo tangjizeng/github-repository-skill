@@ -33,6 +33,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $DownloadRoot "SKILL.md") -Destination (Join-Path $StagedSkill "SKILL.md")
     Copy-Item -LiteralPath (Join-Path $DownloadRoot "agents") -Destination $StagedSkill -Recurse
     Copy-Item -LiteralPath (Join-Path $DownloadRoot "scripts") -Destination $StagedSkill -Recurse
+    Copy-Item -LiteralPath (Join-Path $DownloadRoot "references") -Destination $StagedSkill -Recurse
 
     if (Test-Path $Destination) {
         $Backup = "$Destination.backup.$(Get-Date -Format 'yyyyMMdd-HHmmss').$PID"
@@ -51,34 +52,15 @@ try {
         throw "Python 3 is required to install GitHub CLI."
     }
 
-    Write-Host "Checking GitHub CLI..."
-    & $Python.Source (Join-Path $Destination "scripts\install_gh.py")
-    if ($LASTEXITCODE -ne 0) {
-        throw "GitHub CLI installation failed."
-    }
-
-    $GhCommand = Get-Command gh -ErrorAction SilentlyContinue
-    $GhPath = if ($GhCommand) {
-        $GhCommand.Source
-    } else {
-        Join-Path $HOME ".local\bin\gh.exe"
-    }
-
-    & $GhPath auth status --hostname github.com *> $null
-    if ($LASTEXITCODE -eq 0) {
-        $GhUser = & $GhPath api user --jq .login 2>$null
-        Write-Host "GitHub CLI is authenticated$(if ($GhUser) { " as $GhUser" })."
-        & $GhPath auth setup-git --hostname github.com
-        if ($LASTEXITCODE -eq 0) {
-            Write-Host "Git HTTPS authentication is configured."
-        } else {
-            Write-Warning "Could not configure Git HTTPS authentication."
-        }
-    } else {
+    Write-Host "Checking Git and GitHub CLI..."
+    & $Python.Source (Join-Path $Destination "scripts\setup_github.py")
+    $SetupStatus = $LASTEXITCODE
+    if ($SetupStatus -eq 2) {
         Write-Host ""
         Write-Host "GitHub login is still needed on this computer. Run these once:"
-        Write-Host "  `"$GhPath`" auth login --hostname github.com --git-protocol https --web"
-        Write-Host "  `"$GhPath`" auth setup-git --hostname github.com"
+        Write-Host "  `"$($Python.Source)`" `"$(Join-Path $Destination 'scripts\setup_github.py')`" --login-web"
+    } elseif ($SetupStatus -ne 0) {
+        throw "Git/GitHub setup failed."
     }
 
     Write-Host ""
