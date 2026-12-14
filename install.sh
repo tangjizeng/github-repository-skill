@@ -18,6 +18,35 @@ fail() {
   exit 1
 }
 
+download_file() {
+  local url="$1"
+  local destination="$2"
+  local curl_bin=""
+  curl_bin="$(command -v curl 2>/dev/null || true)"
+  if [[ -z "$curl_bin" && -x /usr/bin/curl ]]; then
+    curl_bin=/usr/bin/curl
+  fi
+  if [[ -n "$curl_bin" ]]; then
+    "$curl_bin" -4 --http1.1 -fsSL --connect-timeout 15 --retry 3 \
+      "$url" -o "$destination"
+    return
+  fi
+  python3 - "$url" "$destination" <<'PY'
+import shutil
+import sys
+import urllib.request
+
+url, destination = sys.argv[1:]
+request = urllib.request.Request(
+    url,
+    headers={"User-Agent": "codex-github-onboarding"},
+)
+with urllib.request.urlopen(request, timeout=60) as response:
+    with open(destination, "wb") as target:
+        shutil.copyfileobj(response, target)
+PY
+}
+
 command -v python3 >/dev/null 2>&1 || fail "python3 is required"
 command -v tar >/dev/null 2>&1 || fail "tar is required"
 
@@ -33,11 +62,9 @@ TEMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/github-repository-skill.XXXXXX")"
 trap 'rm -rf "$TEMP_ROOT"' EXIT
 
 if [[ -z "$SOURCE_DIR" ]]; then
-  command -v curl >/dev/null 2>&1 || fail "curl is required for remote installation"
   mkdir -p "$TEMP_ROOT/download"
   log "Downloading $REPOSITORY..."
-  curl -4 --http1.1 -fsSL --connect-timeout 15 --retry 3 \
-    "$DOWNLOAD_URL" -o "$TEMP_ROOT/repository.tar.gz"
+  download_file "$DOWNLOAD_URL" "$TEMP_ROOT/repository.tar.gz"
   tar -xzf "$TEMP_ROOT/repository.tar.gz" \
     -C "$TEMP_ROOT/download" --strip-components=1
   SOURCE_DIR="$TEMP_ROOT/download"

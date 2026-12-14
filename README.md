@@ -94,8 +94,9 @@ python3 "${CODEX_HOME:-$HOME/.codex}/skills/github-repository/scripts/create_rep
 - 设置 Git 默认分支为 `main`，配置 GitHub HTTPS 凭据，并验证 `git init`。
 - 检查 GitHub 登录状态；未登录时给出浏览器/设备码登录命令。
 
-安装脚本需要 `bash` 或 PowerShell、Python 3、`curl`/`tar`（远程安装时）和正常
-网络访问。Git 本身并不需要预先安装。
+安装脚本需要 `bash` 或 PowerShell、Python 3、`tar`（远程安装时）和正常网络访问。
+优先使用 `curl` 下载；`curl` 不在 PATH 时会自动回退到 Python。Git 本身并不需要
+预先安装。
 
 ## 目录结构
 
